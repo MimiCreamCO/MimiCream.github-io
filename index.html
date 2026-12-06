@@ -69,9 +69,17 @@ input[type=text]::placeholder{color:#b3a0a8;font-weight:600}
 .rw.t{margin:6px 0 10px;font:600 24px "Fredoka",sans-serif}
 .falta{margin:8px 0 0;font-size:13px;color:var(--mut);text-align:center}
 .gs{filter:grayscale(1);font-style:normal}
+.cartfab{position:fixed;z-index:50;top:calc(env(safe-area-inset-top,0px) + 10px);right:max(14px,calc(50% - 280px + 14px));width:42px;height:42px;border-radius:50%;background:#fffdf9;border:1.5px solid var(--lil3);box-shadow:0 4px 12px #7a5a6a30;display:grid;place-items:center;cursor:pointer;padding:0}
+.cartfab svg{width:23px;height:23px;stroke:var(--lil);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cartfab .bd{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--lil);color:#fff;font:600 12px/20px "Fredoka",sans-serif;text-align:center;padding:0 5px;border:2px solid #fffdf9;box-sizing:content-box}
+.cartfab .bd:empty{display:none}
+.cartfab.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.2)}}
+#pedido{scroll-margin-top:12px}
 </style>
 </head>
 <body>
+<button class="cartfab" id="fab" aria-label="Ver mi pedido"><svg viewBox="0 0 24 24"><path d="M2.5 3.5h2.4l2.2 11h10.3l2-8H6"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/><path d="M12 12.4c-1.4-.9-2.2-1.6-2.2-2.4 0-.6.4-1.1 1-1.1.5 0 .9.3 1.2.7.3-.4.7-.7 1.2-.7.6 0 1 .5 1 1.1 0 .8-.8 1.5-2.2 2.4z" style="fill:var(--lil);stroke:none"/></svg><span class="bd" id="bd"></span></button>
 <main>
 <div class="bl b1"></div><div class="bl b2"></div><div class="bl b3"></div><div class="bl b4"></div>
 <svg class="paw" viewBox="0 0 64 64"><ellipse cx="32" cy="42" rx="14" ry="11"/><circle cx="14" cy="28" r="6"/><circle cx="26" cy="17" r="6"/><circle cx="40" cy="17" r="6"/><circle cx="52" cy="28" r="6"/></svg>
@@ -84,7 +92,7 @@ input[type=text]::placeholder{color:#b3a0a8;font-weight:600}
   <button class="btn" id="add"><span class="pl">+</span>Agregar al pedido</button>
 </section>
 
-<section class="card">
+<section class="card" id="pedido">
   <h2><span class="num">2</span>Tu pedido<span class="ht">♥</span></h2>
   <div class="box" id="cart"></div>
   <div class="dl"><div class="tr"><svg viewBox="170 285 690 490"><defs><linearGradient id="tgk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dccdf2"/><stop offset=".55" stop-color="#cdbbe9"/><stop offset=".56" stop-color="#bda5dd"/><stop offset="1" stop-color="#b59cd9"/></linearGradient></defs>
@@ -128,16 +136,21 @@ function drawOpts(){
   document.querySelectorAll("#opts input[data-i]").forEach(c=>c.onchange=()=>{sel.f=+c.dataset.i;drawOpts()});
   document.querySelectorAll("#opts input[data-q]").forEach(c=>c.onchange=()=>{sel.q=c.dataset.q==="1";drawOpts()});
 }
+let prevN=0;
+function badge(){const n=cart.reduce((s,i)=>s+i.q,0);$("#bd").textContent=n||"";if(n>prevN){const f=$("#fab");f.classList.remove("bump");void f.offsetWidth;f.classList.add("bump")}prevN=n}
+function goPedido(){$("#pedido").scrollIntoView({behavior:"smooth",block:"start"})}
 function drawCart(){
   $("#cart").innerHTML=cart.length?cart.map((i,k)=>`<div class="ci"><div><b>${i.n}</b><small>${cop(i.p)} c/u</small></div><div class="q"><button data-k="${k}" data-d="-1">−</button><span>${i.q}</span><button data-k="${k}" data-d="1">+</button></div></div>`).join(""):`<div class="emp">Aún no has agregado nada.</div>`;
   document.querySelectorAll("#cart button").forEach(b=>b.onclick=()=>{const i=cart[+b.dataset.k];i.q+=+b.dataset.d;if(i.q<1)cart.splice(+b.dataset.k,1);drawCart()});
-  upd();
+  badge();upd();
 }
 $("#add").onclick=()=>{
   const n=SAB[sel.f].full+(sel.q?" con queso":""),p=precio(),e=cart.find(i=>i.n===n);
   if(e)e.q++;else cart.push({n,p,q:1});
   sel={f:0,q:false};drawOpts();drawCart();
+  if(innerWidth<700)requestAnimationFrame(goPedido);
 };
+$("#fab").onclick=goPedido;
 function upd(){
   const tot=cart.reduce((s,i)=>s+i.p*i.q,0),cli=$("#nom").value.trim(),dir=$("#dir").value.trim();
   $("#sub").textContent=cop(tot);$("#tot").textContent=cop(tot);
