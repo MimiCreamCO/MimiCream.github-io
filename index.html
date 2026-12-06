@@ -105,10 +105,9 @@ input[type=text]::placeholder{color:#b3a0a8;font-weight:600}
     <div class="pin">👤<input type="text" id="nom" placeholder="Tu nombre"></div>
     <div class="pin">📍<input type="text" id="dir" placeholder="Dirección de entrega"></div>
   </div></div>
-  <p class="cerca" id="cerca"></p>
   <div class="sum">
     <div class="rw"><span>Pedido</span><b id="sub">$0</b></div>
-    <div class="rw"><span>Domicilio</span><b id="dom">—</b></div>
+    <div class="rw"><span>Domicilio</span><b>Te lo confirmamos por WhatsApp</b></div>
     <div class="rw t"><span>Total</span><span id="tot">$0</span></div>
     <a class="btn wa off" id="go" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20z"/><path d="M16.5 14.4c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.8.9-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7s1.8 2.8 4.4 3.9c1.6.7 2.3.7 3.1.6.5-.1 1.4-.6 1.6-1.2s.2-1.1.2-1.2-.2-.2-.4-.3z"/></svg>Enviar pedido por WhatsApp</a>
     <p class="falta" id="falta"></p>
@@ -121,8 +120,6 @@ const SAB=[{n:"Normalito",d:"Arroz con leche cremosito y sencillo",e:"🍚",p:10
 const QUESO=2000;
 const cop=n=>"$"+Number(n).toLocaleString("es-CO");
 const $=s=>document.querySelector(s);
-const CERCA=["portofino","verona","capri","terranova","morelli","puertas del sol"];
-const norm=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
 let sel={f:0,q:false},cart=[];
 const precio=()=>SAB[sel.f].p+(sel.q?QUESO:0);
 function drawOpts(){
@@ -142,16 +139,14 @@ $("#add").onclick=()=>{
   sel={f:0,q:false};drawOpts();drawCart();
 };
 function upd(){
-  const cerca=CERCA.some(w=>norm($("#dir").value).includes(w)),sub=cart.reduce((s,i)=>s+i.p*i.q,0),dom=cart.length?(cerca?2500:8000):0,tot=sub+dom,cli=$("#nom").value.trim(),dir=$("#dir").value.trim();
-  $("#sub").textContent=cop(sub);$("#cerca").textContent=cerca?"¡Tu conjunto tiene domicilio especial de "+cop(2500)+"!":"";
-  $("#dom").textContent=cart.length?cop(dom):"—";$("#tot").textContent=cop(tot);
+  const tot=cart.reduce((s,i)=>s+i.p*i.q,0),cli=$("#nom").value.trim(),dir=$("#dir").value.trim();
+  $("#sub").textContent=cop(tot);$("#tot").textContent=cop(tot);
   const lines=["🍚 PEDIDO MIMI CREAM","👤 Cliente: "+cli];
   if(dir)lines.push("📍 Dirección: "+dir);
-  cart.forEach(i=>lines.push("🍚 "+i.q+"x "+i.n+" - "+cop(i.p*i.q)));
-  if(cart.length)lines.push("🛵 Entrega ("+(cerca?"Conjunto cercano":"Domicilio")+") - "+cop(dom));
-  lines.push("💰 TOTAL: "+cop(tot));
+  cart.forEach(i=>lines.push("🍚 *"+i.q+"x* "+i.n.replace(/(normalito|fresa|mora|arequipe|chocolate|canela con uvas pasas)/,"*$1*")+" - "+cop(i.p*i.q)));
+  lines.push("💰 TOTAL (sin domicilio): "+cop(tot));
   $("#go").href="https://api.whatsapp.com/send?phone="+NUM+"&text="+encodeURIComponent(lines.join("\n"));
-  const falta=[];if(!cart.length)falta.push("agregar un arroz");if(!cli)falta.push("tu nombre");
+  const falta=[];if(!cart.length)falta.push("agregar un arroz");if(!cli)falta.push("tu nombre");if(!dir)falta.push("tu dirección");
   $("#go").classList.toggle("off",falta.length>0);
   $("#falta").textContent=falta.length?"Para enviar falta: "+falta.join(", ")+".":"";
 }
